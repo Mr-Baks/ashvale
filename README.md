@@ -90,4 +90,4 @@ The first milestone is deliberately boring: a deterministic core that can be tes
 
 ## License
 
-TBD.
+MIT
