@@ -21,7 +21,7 @@ class MapConfig:
 
     min_houses_distance: int = 2
     min_house_resources_cells: int = 2
-    max_house_resources_cells: int = 4
+    max_house_resources_cells: int = 2
 
     hidden_tags: tuple[str, ...] = (
         'signal',
@@ -35,12 +35,14 @@ class MapConfig:
         'plague_pit',
         'cult',
     )
+    required_special_places: tuple[Terrain, ...] = (
+        Terrain.HOT_SPRING,
+        Terrain.PASS,
+    )
     special_places: tuple[Terrain, ...] = (
         Terrain.GRANARY,
         Terrain.HOT_SPRING,
-        Terrain.HOT_SPRING,
         Terrain.MINE,
-        Terrain.PASS,
         Terrain.TOWER,
         Terrain.RUINS,
     )
@@ -82,22 +84,24 @@ def _province(world: WorldMap, coords: HexCoords) -> Province:
     return province
 
 
-def random_resources(rng: Random, config: MapConfig) -> Resources:
+def random_resources(rng: Random, config: MapConfig, cell_resources_min: int | None = None, cell_resources_max: int | None = None, resources_amount_max: int | None = None, resources_amount_min: int | None = None) -> Resources:
+    cell_resources_min = cell_resources_min or config.cell_resources_min
+    cell_resources_max = cell_resources_max or config.cell_resources_max
+    resources_amount_min = resources_amount_min or config.cell_resources_amount_min
+    resources_amount_max = resources_amount_max or config.cell_resources_amount_max
+
     resources = {
         'food': 0,
         'fuel': 0,
         'goods': 0,
     }
-    max_kinds = min(config.cell_resources_max, len(resources))
+    max_kinds = min(cell_resources_max, len(resources))
     if max_kinds < config.cell_resources_min:
         return Resources()
 
-    count = rng.randint(config.cell_resources_min, max_kinds)
+    count = rng.randint(cell_resources_min, max_kinds)
     for resource in rng.sample(sorted(resources), count):
-        resources[resource] = rng.randint(
-            config.cell_resources_amount_min,
-            config.cell_resources_amount_max,
-        )
+        resources[resource] = rng.randint(resources_amount_min, resources_amount_max)
 
     return Resources(
         food=resources['food'],
@@ -108,7 +112,7 @@ def random_resources(rng: Random, config: MapConfig) -> Resources:
 
 def generate_map(config: MapConfig, rng: Random, seed: int = 0) -> GeneratedMap:
     if not 2 <= config.players <= 4:
-        raise ValueError('players must be between 2 and 4')
+        raise ValueError('Players must be between 2 and 4')
 
     hex_count = 7 + 3 * config.players
     radius = config.radius if config.radius is not None else _radius_for(hex_count)
@@ -124,7 +128,7 @@ def generate_map(config: MapConfig, rng: Random, seed: int = 0) -> GeneratedMap:
     hex_map = HexMap(*disk)
     center = hex_map[0, 0]
     if center is None:
-        raise ValueError('map center is missing')
+        raise ValueError('Map center is missing')
 
     provinces = []
     for cell in sorted(hex_map.hexes.values(), key=lambda item: item.id):
@@ -140,41 +144,66 @@ def generate_map(config: MapConfig, rng: Random, seed: int = 0) -> GeneratedMap:
         provinces.append(Province(cell.id, cell, terrain))
 
     generated_map = GeneratedMap(WorldMap(provinces), [], seed)
-    available_homes = set(hex_map.hexes.values())
-    available_cells = set(available_homes)
+    available_cells = set(hex_map.hexes.values())
 
-    for _ in range(config.players):
-        if not available_homes:
-            raise ValueError('not enough cells for houses')
+    order = sorted(hex_map.hexes.values(), key=lambda item: item.id)
+    rng.shuffle(order)
+    order.sort(key=lambda item: hex_map.distance(center.id, item.id), reverse=True)
 
-        house = rng.choice(sorted(available_homes, key=lambda item: item.id))
-        house_neighbours = hex_map.get_neighbours(house.id, radius=config.min_houses_distance)
+    homes: list[HexCoords] = []
+
+    def place_home() -> bool:
+        if len(homes) == config.players:
+            return True
+
+        for cell in order:
+            if cell in homes:
+                continue
+            if any(hex_map.distance(cell.id, home.id) < config.min_houses_distance + 1 for home in homes):
+                continue
+
+            homes.append(cell)
+            if place_home():
+                return True
+            homes.pop()
+
+        return False
+
+    if not place_home():
+        raise ValueError('Not enough cells for houses')
+
+    generated_map.houses_ids = [home.id for home in homes]
+
+    for house in homes:
         available_cells.discard(house)
-        available_homes.discard(house)
-        generated_map.houses_ids.append(house.id)
 
-        for cell in house_neighbours:
-            available_homes.discard(cell)
-
+    for house in homes:
+        house_neighbours = hex_map.get_neighbours(house.id, radius=config.resources_near_house)
         candidates = [cell for cell in house_neighbours if cell in available_cells]
         max_resources = min(config.max_house_resources_cells, len(candidates))
         if max_resources >= config.min_house_resources_cells:
             count = rng.randint(config.min_house_resources_cells, max_resources)
 
             for cell in rng.sample(candidates, count):
-                _province(generated_map.world, cell).resources = random_resources(rng, config)
+                _province(generated_map.world, cell).resources = random_resources(rng, config, cell_resources_min=2, resources_amount_min=2)
                 available_cells.discard(cell)
 
     available = sorted(available_cells, key=lambda item: item.id)
     special_count = min(len(config.special_places), len(available))
-    for cell, terrain in zip(rng.sample(available, special_count), config.special_places, strict=True):
-        _province(generated_map.world, cell).building = terrain.value
+    for cell, terrain in zip(rng.sample(available, special_count), config.required_special_places):
+        _province(generated_map.world, cell).terrain = terrain.value
         available_cells.discard(cell)
 
     available = sorted(available_cells, key=lambda item: item.id)
     tag_count = min(len(config.hidden_tags), len(available))
-    for cell, tag in zip(rng.sample(available, tag_count), config.hidden_tags, strict=True):
+    for cell, tag in zip(rng.sample(available, tag_count), config.hidden_tags):
         _province(generated_map.world, cell).hidden_tag = tag
+        available_cells.discard(cell)
+
+    available = sorted(available_cells, key=lambda item: item.id)
+    special_count = min(len(config.special_places), len(available))
+    for cell, terrain in zip(rng.sample(available, special_count), config.special_places):
+        _province(generated_map.world, cell).terrain = terrain.value
         available_cells.discard(cell)
 
     available = sorted(available_cells, key=lambda item: item.id)
