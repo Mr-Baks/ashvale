@@ -47,15 +47,15 @@ def test_terrain_str_returns_long_name() -> None:
 
 
 def test_resources_str_short_formats_all_resources() -> None:
-    resources = Resources(food=2, fuel=1, goods=0)
+    resources = Resources(supply=2, fuel=1, goods=0)
 
     assert resources_str(resources) == 'F2 U1 G0'
 
 
 def test_resources_str_long_has_no_leading_space() -> None:
-    resources = Resources(food=2, fuel=1, goods=0)
+    resources = Resources(supply=2, fuel=1, goods=0)
 
-    assert resources_str(resources, short=False) == 'food 2, fuel 1, goods 0'
+    assert resources_str(resources, short=False) == 'supply 2, fuel 1, goods 0'
 
 
 @pytest.mark.parametrize('mode', list(MapMode))
@@ -82,7 +82,7 @@ def test_terrain_mode_can_use_long_name() -> None:
 
 
 def test_resources_mode_returns_one_line_per_resource() -> None:
-    province = make_province(resources=Resources(food=2, fuel=1, goods=0))
+    province = make_province(resources=Resources(supply=2, fuel=1, goods=0))
 
     content = province_content(province, MapMode.RESOURCES)
 
@@ -90,11 +90,11 @@ def test_resources_mode_returns_one_line_per_resource() -> None:
 
 
 def test_resources_mode_can_use_long_names() -> None:
-    province = make_province(resources=Resources(food=2, fuel=1, goods=0))
+    province = make_province(resources=Resources(supply=2, fuel=1, goods=0))
 
     content = province_content(province, MapMode.RESOURCES, short=False)
 
-    assert content.lines == ('food 2', 'fuel 1', 'goods 0')
+    assert content.lines == ('supply 2', 'fuel 1', 'goods 0')
 
 
 def test_control_mode_uses_owner_override() -> None:
@@ -147,7 +147,7 @@ def test_content_border_is_visible() -> None:
 
 def test_province_content_does_not_mutate_province() -> None:
     province = make_province(
-        resources=Resources(food=2, fuel=1, goods=0),
+        resources=Resources(supply=2, fuel=1, goods=0),
         controlled_by='ash',
         building='tower',
         hidden_tag='mass_grave',

@@ -41,7 +41,7 @@ def map_signature(generated) -> tuple:
         (
             province.id,
             province.terrain,
-            province.resources.food,
+            province.resources.supply,
             province.resources.fuel,
             province.resources.goods,
             province.building,
@@ -62,10 +62,10 @@ def resource_types_near(world, home_id: str) -> tuple[set[str], int]:
             continue
 
         resources = province.resources
-        if resources.food or resources.fuel or resources.goods:
+        if resources.supply or resources.fuel or resources.goods:
             cells += 1
-        if resources.food:
-            types.add('food')
+        if resources.supply:
+            types.add('supply')
         if resources.fuel:
             types.add('fuel')
         if resources.goods:

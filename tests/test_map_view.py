@@ -70,7 +70,7 @@ def test_map_view_uses_requested_mode() -> None:
         '0_0',
         HexCoords(0, 0),
         Terrain.FOREST,
-        Resources(food=2),
+        Resources(supply=2),
         controlled_by='red',
     )
 
