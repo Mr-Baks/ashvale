@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+
 NEIGHBOURS: tuple[tuple[int, int], ...] = (
     (1, 0),
     (-1, 0),
@@ -46,7 +47,7 @@ class Resources:
 class Unit:
     id: str
     name: str
-    faction_id: str
+    fraction_id: str
     role: Role
     condition: int = 3
     morale: int = 3
@@ -59,14 +60,14 @@ class Unit:
 @dataclass
 class Squad:
     id: str
-    faction_id: str
+    fraction_id: str
     unit_ids: list[str]
     leader_id: str
     location_id: str
 
 
 @dataclass
-class Faction:
+class Fraction:
     id: str
     name: str
     archetype: str
@@ -108,11 +109,11 @@ class Province:
 
 
 @dataclass
-class Treaty:
+class Pact:
     id: str
     kind: str
-    faction_a: str
-    faction_b: str
+    fraction_a: str
+    fraction_b: str
     expires_day: int
 
 
@@ -123,10 +124,10 @@ class GameState:
     day: int = 1
     phase: Phase = Phase.DAY
     cold: int = 2
-    factions: dict[str, Faction] = field(default_factory=dict)
+    fractions: dict[str, Fraction] = field(default_factory=dict)
     units: dict[str, Unit] = field(default_factory=dict)
     squads: dict[str, Squad] = field(default_factory=dict)
     provinces: dict[str, Province] = field(default_factory=dict)
-    treaties: dict[str, Treaty] = field(default_factory=dict)
+    treaties: dict[str, Pact] = field(default_factory=dict)
     flags: set[str] = field(default_factory=set)
     log: list[str] = field(default_factory=list)
