@@ -1,10 +1,13 @@
 import math
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from collections.abc import Iterable
+from dataclasses import dataclass
 
 from core.models import HexCoords
 from core.render.camera import Camera
 from core.render.canvas import Cell, ScreenBuffer
+from core.render.content import HexContent
+from core.render.layout import HexLayout
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,10 +31,36 @@ class PlainPresenter(Presenter):
 
 
 class Renderer:
-    def __init__(self, camera: Camera, base_hex_radius: float = 4.0) -> None:
+    def __init__(self, camera: Camera, base_hex_radius: float = 4.0, hex_inset: int = 0) -> None:
         self.camera = camera
         self.base_radius = base_hex_radius
+        self.hex_inset = hex_inset
         self.buffer = ScreenBuffer(camera.viewport_w, camera.viewport_h)
+        self._layouts: dict[tuple[int, float], HexLayout] = {}
+
+    def layout(self, radius: int) -> HexLayout:
+        key = (radius, self.camera.aspect_ratio)
+        if key not in self._layouts:
+            self._layouts[key] = HexLayout.build(radius, self.camera.aspect_ratio)
+        return self._layouts[key]
+
+    def draw_map(self, entries: Iterable[tuple[HexCoords, HexContent]]) -> None:
+        prepared = [(self.hex_center(coords), content) for coords, content in entries]
+        radius = max(1, round(self.base_radius * self.camera.zoom) - self.hex_inset)
+        layout = self.layout(radius)
+
+        for origin, content in prepared:
+            for span in layout.spans:
+                span.fill(content.fill, origin, self.buffer)
+
+        for origin, content in prepared:
+            for span in layout.spans:
+                span.outline(content.border, origin, self.buffer)
+
+        for origin, content in prepared:
+            start = max(0, (len(layout.text_rows) - len(content.lines)) // 2)
+            for span, line in zip(layout.text_rows[start:], content.lines, strict=False):
+                span.text(content.text, line, origin, self.buffer, content.align)
 
     def draw_line(self, x1: int, y1: int, x2: int, y2: int, cell: Cell) -> None:
         dx = x2 - x1
