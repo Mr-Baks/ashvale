@@ -318,7 +318,7 @@ Repairing a damaged building costs 1 goods and a **Work** order. A damaged build
 
 ### Initiative
 
-Houses act in initiative order. Base 0; Pass Watch +1; a controlled Tower +1. Ties by `fraction_id`. Orders are still simultaneous: players do not see each other's orders before resolution.
+Houses act in initiative order. Base 0; Pass Watch +1; a controlled Tower +1. Ties by `faction_id`. Orders are still simultaneous: players do not see each other's orders before resolution.
 
 ### Combat
 
@@ -604,7 +604,7 @@ The chronicle may be incomplete and biased: rumors, false versions, and silence 
 - No global `random`.
 - All iterations use `sorted()`.
 - The core has no time and no network.
-- Tie-breaks by `fraction_id`, then `province_id`.
+- Tie-breaks by `faction_id`, then `province_id`.
 - The log records the seed, day, orders, event choices, and schema version.
 - Any rule change that breaks replay raises the version.
 

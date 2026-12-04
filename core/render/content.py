@@ -22,7 +22,7 @@ class HexContent:
 
 
 RESOURCE_CODE: dict[str, str] = {
-    'food':'F',
+    'supply':'S',
     'fuel':'U',
     'goods':'G',
 }

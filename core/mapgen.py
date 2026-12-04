@@ -91,7 +91,7 @@ def random_resources(rng: Random, config: MapConfig, cell_resources_min: int | N
     resources_amount_max = resources_amount_max or config.cell_resources_amount_max
 
     resources = {
-        'food': 0,
+        'supply': 0,
         'fuel': 0,
         'goods': 0,
     }
@@ -104,7 +104,7 @@ def random_resources(rng: Random, config: MapConfig, cell_resources_min: int | N
         resources[resource] = rng.randint(resources_amount_min, resources_amount_max)
 
     return Resources(
-        food=resources['food'],
+        supply=resources['supply'],
         fuel=resources['fuel'],
         goods=resources['goods'],
     )
